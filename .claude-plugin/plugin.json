@@ -460,7 +460,7 @@
     "maskSecrets": {
       "type": "boolean",
       "title": "Mask secrets in tool results",
-      "description": "API keys, tokens, private keys, URL passwords and values given to a secret-sounding name in a tool's result are replaced with \u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 before Claude reads the result, before it goes into the transcript and on screen, by pattern; a note after the result tells Claude. Code (process.env.KEY, ${TOKEN}), placeholders and a result the tool reported as an error are left as they are.",
+      "description": "API keys, tokens, private keys, URL passwords and values given to a secret-sounding name in a tool's result are replaced with \u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022 before Claude reads the result, before it goes into the transcript and on screen, by pattern; a note after the result tells Claude. Code (process.env.NAME, shell variables like ${VAR}), placeholders and a result the tool reported as an error are left as they are.",
       "default": true
     },
     "guardHeredoc": {
@@ -480,18 +480,6 @@
       "title": "Carry over unfinished tasks",
       "description": "Keep what the session's task list (TaskCreate, TaskUpdate, TodoWrite) leaves open, per repository, and offer it above the prompt in the next session there, or in the conversation a /clear starts: continue puts the items in the prompt box, dismiss forgets them. Only items made with Claude's task tools count; Claude Code leaves those off for Claude 5.x, so while this is on tessera sets CLAUDE_CODE_ENABLE_TODO_TOOLS=1 for the session unless you set that variable yourself.",
       "default": true
-    },
-    "backgroundWatch": {
-      "type": "boolean",
-      "title": "Watch background work",
-      "description": "When Claude runs a command in the background and its output file stops growing for the quiet time below, say so above the prompt: ask Claude fills the prompt box with a request to check the task, ignore drops it. A hung command otherwise reports nothing until you ask. Only the output file's size is read.",
-      "default": true
-    },
-    "backgroundQuietMinutes": {
-      "type": "number",
-      "title": "Background quiet time (minutes)",
-      "description": "How long a background command's output file may stay the same before tessera says so.",
-      "default": 10
     },
     "pythonUtf8": {
       "type": "boolean",

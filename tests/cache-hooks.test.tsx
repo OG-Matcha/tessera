@@ -26,7 +26,7 @@ const turn = {
   usage: { model: 'claude-haiku-5-5', input_tokens: 100, output_tokens: 50, cache_read_input_tokens: 80_000, cache_creation_input_tokens: 5_000 },
 }
 
-test('the row appears ten minutes before the cache goes cold, counts down, says cold, and leaves with the next turn', { options: { language: 'en', carryOver: false, pastePreview: false, backgroundWatch: false } }, async ($, on) => {
+test('the row appears ten minutes before the cache goes cold, counts down, says cold, and leaves with the next turn', { options: { language: 'en', carryOver: false, pastePreview: false } }, async ($, on) => {
   const clock = mock.clock(on)
   usage(on)
   on('ui.render', ($, e) => {
@@ -57,7 +57,7 @@ test('the row appears ten minutes before the cache goes cold, counts down, says 
   await ui.unmount()
 })
 
-test('cacheClockMinutes 60 keeps the row up from the end of the turn, and an API key counts five minutes', { options: { language: 'zh-TW', cacheClockMinutes: 60, carryOver: false, pastePreview: false, backgroundWatch: false } }, async ($, on) => {
+test('cacheClockMinutes 60 keeps the row up from the end of the turn, and an API key counts five minutes', { options: { language: 'zh-TW', cacheClockMinutes: 60, carryOver: false, pastePreview: false } }, async ($, on) => {
   mock.clock(on)
   usage(on, 'spend_limit')
   on('ui.render', ($, e) => {
@@ -71,7 +71,7 @@ test('cacheClockMinutes 60 keeps the row up from the end of the turn, and an API
   await ui.unmount()
 })
 
-test("a subagent's turn and a turn with no request leave the clock alone", { options: { language: 'en', carryOver: false, pastePreview: false, backgroundWatch: false } }, async ($, on) => {
+test("a subagent's turn and a turn with no request leave the clock alone", { options: { language: 'en', carryOver: false, pastePreview: false } }, async ($, on) => {
   mock.clock(on)
   usage(on)
   on('ui.render', ($, e) => {

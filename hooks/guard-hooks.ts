@@ -2,10 +2,9 @@ import type { EngineInterface, Hook, MatchedHook } from 'claude-code'
 
 import type { Risk } from './guard'
 import type { Discard } from './guard'
-import { cleanPreview, commandDir, dataResets, deleteSites, discards, expandedHeredoc, forcePushes, hostPath, isAbsolute, isDefaultBranch, isProse, misEscapedCjk, quotesUser, resolvePath, rootLike, scriptNamesModel, shellRisks, writtenFile } from './guard'
+import { cleanPreview, commandDir, commandHead, dataResets, deleteSites, discards, expandedHeredoc, forcePushes, hostPath, isAbsolute, isDefaultBranch, isProse, misEscapedCjk, quotesUser, resolvePath, rootLike, scriptNamesModel, shellRisks, writtenFile } from './guard'
 import { encodingNote, encodingOf } from './encoding'
 import { EDITS, asEditLog, prune, recentEdit, remember } from './edits'
-import { commandHead } from './background'
 import { zhTwFixes } from './hans'
 import type { Term } from './glossary'
 import { veilValues } from './mask'
@@ -70,21 +69,34 @@ async function resolveAt($: EngineInterface, named: string | undefined, path?: s
 
 // Whether a recursive delete of the path would follow a link into another tree: the path is itself a
 // link, or on Windows holds a junction, which rmdir /s and git follow; rm and git on other systems unlink
-// a symlink inside a tree without entering it. Unknown when the Windows listing did not finish.
+// a symlink inside a tree without entering it. Unknown when the Windows walk did not finish.
 async function holdsLink($: EngineInterface, path: string): Promise<'yes' | 'no' | 'unknown'> {
   const stat = await $.fs.stat(path).catch(() => undefined)
   if (stat === undefined) return 'no'
   if (stat.isLink) return 'yes'
   if (stat.kind !== 'dir' || !onWindows()) return 'no'
-  // cmd reads its whole line again, so a path holding its operators would run them before the call is
-  // even approved; such a path is left unlisted.
-  if (/[&|<>^%!"]/.test(path)) return 'unknown'
-  const run = await $.process.run(['cmd', '/c', 'dir', '/AL', '/S', '/B', path.replace(/\//g, '\\')], { timeoutMs: 8_000 }).catch(() => undefined)
-  // dir exits 1 with nothing listed when there is no link (its message is in the system's language); a
-  // timeout rejects, so it never gets here.
-  if (run === undefined) return 'unknown'
-  if (run.stdout.trim() !== '') return 'yes'
-  return run.exitCode === 0 || run.exitCode === 1 ? 'no' : 'unknown'
+  return linkBelow($, path)
+}
+
+// The tree under a Windows directory, walked through $.fs.list, which names a junction as a link like a
+// symlink: no shell is started. A tree past LINK_WALK_DIRS directories or LINK_WALK_MS, or one with a
+// directory that cannot be listed, is unknown.
+const LINK_WALK_DIRS = 5_000
+const LINK_WALK_MS = 8_000
+async function linkBelow($: EngineInterface, root: string): Promise<'yes' | 'no' | 'unknown'> {
+  const until = (await $.clock.now()) + LINK_WALK_MS
+  const queue = [root.replace(/\\/g, '/').replace(/\/+$/, '')]
+  for (let walked = 0; queue.length > 0; walked++) {
+    if (walked >= LINK_WALK_DIRS || (await $.clock.now()) > until) return 'unknown'
+    const dir = queue.shift()!
+    const entries = await $.fs.list(dir).catch(() => undefined)
+    if (entries === undefined) return 'unknown'
+    for (const entry of entries) {
+      if (entry.isLink) return 'yes'
+      if (entry.kind === 'dir') queue.push(`${dir}/${entry.name}`)
+    }
+  }
+  return 'no'
 }
 
 async function currentBranch($: EngineInterface, command: string): Promise<string | undefined> {
@@ -169,7 +181,7 @@ async function judgeShell($: EngineInterface, command: string, agentId: string |
       return refuse($, risk === 'stage-all' ? 'git add -A' : 'git tree rewrite', RISK_REASONS[risk])
     }
     for (const { target } of deletes.filter(d => d.linked === 'unknown'))
-      reminders.push({ rule: 'delete through a link', reason: `it deletes ${target} recursively and the check for junctions inside it (dir /AL /S /B) could not be made, so a junction there could carry the delete into another tree. Check it yourself, or` })
+      reminders.push({ rule: 'delete through a link', reason: `it deletes ${target} recursively and the check for junctions inside it (a walk of its folders) could not be made, so a junction there could carry the delete into another tree. Check it yourself, or` })
     // Sometimes intended, such as cleaning up a fresh repository.
     for (const branch of forcePushes(command)) {
       const target = branch ?? (await currentBranch($, command))

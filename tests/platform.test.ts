@@ -54,7 +54,7 @@ describe('the original', () => {
   })
   test('tries a tab inside Orca or VS Code first', () => {
     expect(openers(ORCA, 'C:/temp/claude/I---/s/images/9.png')[0]).toEqual(['orca', 'tab', 'create', '--url', 'file:///C:/temp/claude/I---/s/images/9.png'])
-    expect(openers(VSCODE_WIN, 'C:/t/1.png')[0]).toEqual(['cmd', '/c', 'code', '--reuse-window', 'C:/t/1.png'])
+    expect(openers(VSCODE_WIN, 'C:/t/1.png')).toEqual([['explorer.exe', 'C:\\t\\1.png']])
     expect(openers({ ...ITERM, TERM_PROGRAM: 'vscode' }, '/tmp/1.png')[0]).toEqual(['code', '--reuse-window', '/tmp/1.png'])
     expect(openers(ORCA, 'C:/a b/圖.png')[0]?.[4]).toBe('file:///C:/a%20b/%E5%9C%96.png')
   })

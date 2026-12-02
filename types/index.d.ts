@@ -14,9 +14,6 @@ export type UpdateOffer = { reason: 'auto-update' | 'moved'; market: string }
 // The prompt cache warmed by the last response: when, for how long, what the next message re-caches, and the clock's reading.
 export type CacheWarm = { since: number; ttlMs: number; tokens: number; now: number }
 
-// A backgrounded command whose output file has not grown for this many minutes.
-export type Quiet = { id: string; command: string; minutes: number }
-
 // A prompt the person sent in this session, as the Prompt Log keeps it (hooks/prompt-log.ts).
 export type LoggedPrompt = {
   n: number
@@ -37,6 +34,6 @@ export type PromptLogView = { selected: number | null }
 
 declare module 'claude-code' {
   interface PluginState {
-    tessera: { draftImages: DraftImage[]; draftPastes: DraftPaste[]; carryOver: CarryOver | null; unfoldedDiffs: string[]; updateOffer: UpdateOffer | null; quietTasks: Quiet[]; cacheWarm: CacheWarm | null; promptLog: LoggedPrompt[]; promptLogView: PromptLogView }
+    tessera: { draftImages: DraftImage[]; draftPastes: DraftPaste[]; carryOver: CarryOver | null; unfoldedDiffs: string[]; updateOffer: UpdateOffer | null; cacheWarm: CacheWarm | null; promptLog: LoggedPrompt[]; promptLogView: PromptLogView }
   }
 }

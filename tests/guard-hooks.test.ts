@@ -86,36 +86,42 @@ test('choose refuses a Workflow whose agents name no model', { options: { agentM
   expect(result.deny).toContain('the model its task needs')
 })
 
-// On Windows the session reads OS=Windows_NT at its start; the listing is what dir /AL /S /B answers.
-const windows = (on: Parameters<TestBody>[1], listing: { exitCode: number; stdout: string; stderr: string } | 'timeout') => {
+// On Windows the session reads OS=Windows_NT at its start; the tree is what $.fs.list answers, by
+// directory, with a junction listed as a link. A directory not in the tree cannot be listed.
+type Tree = Record<string, { name: string; kind: 'file' | 'dir' | 'other'; isLink?: boolean }[]>
+const listed = (tree: Tree) => (_: unknown, e: unknown) => {
+  const entries = tree[String((e as { path: string }).path).replace(/\\/g, '/')]
+  return (entries === undefined ? Promise.reject(new Error('EACCES')) : { value: entries.map(x => ({ size: 0, mtimeMs: 0, isLink: false, ...x })) }) as never
+}
+const windows = (on: Parameters<TestBody>[1], tree: Tree) => {
   on('env.get', (_, e) => ({ value: (e as { name?: string }).name === 'OS' ? 'Windows_NT' : undefined }) as never)
   on('session.start', () => ({ cwd: 'C:/w' }))
   on('session.cwd', () => ({ value: 'C:/w' }))
   on('fs.stat', () => ({ value: { kind: 'dir', size: 0, mtimeMs: 0, isLink: false } }) as never)
-  on('process.run', () => (listing === 'timeout' ? Promise.reject(new Error('timed out')) : { value: listing }) as never)
+  on('clock.now', () => ({ value: 0 }) as never)
+  on('fs.list', listed(tree))
   on('tool.call', { tool: 'Bash' }, () => ({ result: 'ran' }) as never)
 }
 
 test('on Windows a recursive delete whose target holds a junction is refused', async ($, on) => {
   on('ui.toast', () => ({ value: undefined }))
-  windows(on, { exitCode: 0, stdout: 'C:\\w\\wt-a\\node_modules\n', stderr: '' })
+  windows(on, { 'C:/w/wt-a': [{ name: 'src', kind: 'dir' }], 'C:/w/wt-a/src': [{ name: 'node_modules', kind: 'other', isLink: true }] })
   await $.session.start({ cwd: 'C:/w', surface: 'terminal', isInteractive: true })
   const result = await $.tool.call({ tool: 'Bash', command: 'git worktree remove --force wt-a' })
   expect(result.deny).toContain('wt-a is or holds a junction')
 })
 
-test('on Windows a listing that did not finish is a reminder, and no link listed is a pass', async ($, on) => {
+test('on Windows a walk that did not finish is a reminder, and sending it again passes', async ($, on) => {
   on('ui.toast', () => ({ value: undefined }))
-  on('clock.now', () => ({ value: 0 }) as never)
-  windows(on, 'timeout')
+  windows(on, {})
   await $.session.start({ cwd: 'C:/w', surface: 'terminal', isInteractive: true })
   const call = { tool: 'Bash', command: 'rm -rf wt-a' } as const
   expect((await $.tool.call(call)).deny).toContain('could not be made')
   expect((await $.tool.call(call)).deny).toBe(undefined)
 })
 
-test('on Windows no link listed is a pass, whatever language dir speaks', async ($, on) => {
-  windows(on, { exitCode: 1, stdout: '', stderr: '找不到檔案\n' })
+test('on Windows a tree with no link in it is a pass', async ($, on) => {
+  windows(on, { 'C:/w/dist': [{ name: 'a.js', kind: 'file' }, { name: 'img', kind: 'dir' }], 'C:/w/dist/img': [] })
   await $.session.start({ cwd: 'C:/w', surface: 'terminal', isInteractive: true })
   expect((await $.tool.call({ tool: 'Bash', command: 'rm -rf dist' })).deny).toBe(undefined)
 })
@@ -127,8 +133,8 @@ test('a reminder that was answered does not pass the refusal behind it', async (
   on('session.start', () => ({ cwd: 'C:/w' }))
   on('session.cwd', () => ({ value: 'C:/w' }))
   on('fs.stat', () => ({ value: { kind: 'dir', size: 0, mtimeMs: 0, isLink: false } }) as never)
-  // big-dir's listing times out; wt-b's lists a junction.
-  on('process.run', (_, e) => (String((e as { argv: string[] }).argv.at(-1)).endsWith('big-dir') ? Promise.reject(new Error('timed out')) : { value: { exitCode: 0, stdout: 'C:\\w\\wt-b\\node_modules\n', stderr: '' } }) as never)
+  // big-dir cannot be listed; wt-b holds a junction.
+  on('fs.list', listed({ 'C:/w/wt-b': [{ name: 'node_modules', kind: 'other', isLink: true }] }))
   on('tool.call', { tool: 'Bash' }, () => ({ result: 'ran' }) as never)
   await $.session.start({ cwd: 'C:/w', surface: 'terminal', isInteractive: true })
   const call = { tool: 'Bash', command: 'rm -rf big-dir wt-b' } as const
@@ -228,7 +234,7 @@ test('elsewhere only a target that is itself a link is refused', async ($, on) =
   on('ui.toast', () => ({ value: undefined }))
   on('session.cwd', () => ({ value: '/w' }))
   on('fs.stat', (_, e) => ({ value: { kind: 'dir', size: 0, mtimeMs: 0, isLink: /[\\/]link$/.test(String(e.path)) } }) as never)
-  on('process.run', () => ({ value: { exitCode: 0, stdout: '/w/wt-a/node_modules\n', stderr: '' } }) as never)
+  on('fs.list', () => ({ value: [{ name: 'node_modules', kind: 'other', size: 0, mtimeMs: 0, isLink: true }] }) as never)
   on('tool.call', { tool: 'Bash' }, () => ({ result: 'ran' }) as never)
   expect((await $.tool.call({ tool: 'Bash', command: 'git worktree remove --force wt-a' })).deny).toBe(undefined)
   expect((await $.tool.call({ tool: 'Bash', command: 'rm -rf link' })).deny).toContain('link is or holds a junction')

@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { commandDir, dataResets, deleteSites, discards, expandedHeredoc, forcePushes, hostPath, isDefaultBranch, misEscapedCjk, quotesUser, recursiveDeletes, resolvePath, rootLike, scriptNamesModel, shellRisks } from '../hooks/guard'
+import { commandDir, commandHead, dataResets, deleteSites, discards, expandedHeredoc, forcePushes, hostPath, isDefaultBranch, misEscapedCjk, quotesUser, recursiveDeletes, resolvePath, rootLike, scriptNamesModel, shellRisks } from '../hooks/guard'
 
 test('one place spelled two ways resolves to one path', () => {
   expect(resolvePath('I:/w/pkg/sub', '../.git')).toBe('i:/w/pkg/.git')
@@ -239,4 +239,11 @@ test('a delete is placed where the cd chain before it leads, or at its own git -
   expect(deleteSites('rm -rf a && cd b && rm -rf c')).toEqual([{ target: 'a' }, { target: 'c', dir: 'b' }])
   expect(deleteSites('git -C ../wt worktree remove --force x')).toEqual([{ target: 'x', dir: '../wt' }])
   expect(deleteSites('cd ~/src && rm -rf app')).toEqual([{ target: 'app', dir: '~/src' }])
+})
+
+test('a command head is one line, cut between code points, without a CRLF carriage return', () => {
+  expect(commandHead('\n  cd app && npm test  ')).toBe('  cd app && npm test  ')
+  expect(commandHead('x'.repeat(80))).toBe(`${'x'.repeat(59)}…`)
+  expect(commandHead('😀'.repeat(70))).toBe(`${'😀'.repeat(59)}…`)
+  expect(commandHead('npm test\r\necho done\r\n')).toBe('npm test')
 })

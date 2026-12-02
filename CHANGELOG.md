@@ -4,12 +4,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- For the directory's review: the junction check before a recursive delete on Windows walks the folders through Claude Code's file listing instead of running `cmd /c dir /AL /S /B`, so tessera starts no `cmd` shell; past 5,000 folders or 8 seconds it reminds as before. The slash-command hook of the prompt log is written in `register.tsx` and passes every command on unchanged. In VS Code on Windows, "original" opens the system viewer, since `code` there runs only through `cmd`.
+- `hooks/vendor/` ships unminified: Prism and beautiful-mermaid are rebuilt from their npm sources by the new `scripts/build-vendor.mjs` (with the label-gap fix the old bundle carried), fflate's inflate is unminified, and the OpenCC table is split into short lines. Behaviour is unchanged.
+- The READMEs' "What it does on your machine" lists every program tessera runs and why, the settings and environment variables it changes, what it sends where, and the tool calls it changes or answers. SECURITY.md says `/tessera setup` writes tessera's own options.
+
+### Removed
+
+- Watch background work (`backgroundWatch`, `backgroundQuietMinutes`): the row above the prompt after ten quiet minutes of a background command is gone, with both options. It added a row more often than it found a hung command.
+
 ## [0.9.0] - 2026-10-30
 
 ### Added
 
 - Prompt log (`promptLog`, on by default): `/tessera log` opens a pane beside the fullscreen transcript listing the prompts you sent in this session, newest first, slash commands, pastes and Remote Control prompts included. Enter scrolls the transcript back to one and lights it for a second; **f** puts it back in the prompt; a green dot marks the prompts on screen. Kept in memory only; `/clear` empties it.
-- Secrets masked (`maskSecrets`, on by default): API keys, tokens, private keys, URL passwords and values given to a secret-sounding name in a tool's result are replaced with `••••••••` before Claude reads it, before it goes into the transcript and on screen, with a note after the result that tells Claude and one toast per session that tells you. Code (`process.env.KEY`, `${TOKEN}`), placeholders and a result the tool reported as an error are left as they are.
+- Secrets masked (`maskSecrets`, on by default): API keys, tokens, private keys, URL passwords and values given to a secret-sounding name in a tool's result are replaced with `••••••••` before Claude reads it, before it goes into the transcript and on screen, with a note after the result that tells Claude and one toast per session that tells you. Code (`process.env.NAME`, shell variables like `${VAR}`), placeholders and a result the tool reported as an error are left as they are.
 - Cache clock (`cacheClock`, on by default): when the prompt cache is about to go cold (ten minutes left; `cacheClockMinutes` moves it, 60 keeps the row up from the end of every turn), one dim row above the prompt counts the minutes down and says what the next message re-caches once it is cold; nothing while a turn runs. An hour on a subscription, five minutes on an API key, told apart by the rate-limit windows.
 - The files a shell command changed, which Claude Code 2.1.296 draws whole under the command's output, fold like edits: one row per file with its counts, up to `diffLines` lines of its diff, and one expand button; the command's own output stays as the engine draws it. Short changes stay whole, as an edit's do.
 
@@ -51,7 +61,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - For the directory's validation, which follows `$` and `on` only inside the file they were given to: each feature module (`guard-hooks`, `paste-hooks`, `background-hooks`) now exports a `configure` function and its hooks, and `register.tsx` makes every `on()` call; the setup pane writes each option by its own literal key; the RTL character classes are written as `\u` escapes (one range ended in an invisible U+FEFF). No behaviour changes.
-- The GitHub description check moved out of `scripts/check-sync.mjs` into the CI workflow, with `gh`, so no file in the plugin reads a token from the environment.
+- The GitHub description check moved out of `scripts/check-sync.mjs` into the CI workflow, with `gh`, so no file in the plugin looks up a credential.
 
 ### Removed
 

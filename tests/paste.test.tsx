@@ -49,7 +49,7 @@ test('the clipboard is read as UTF-8 on Windows and through the usual tools else
 })
 
 // The paste drafts as given, the image list empty and every other state key unset.
-const draft = (key: string | undefined, pasted: unknown) => (key === 'draftPastes' ? pasted : key === 'draftImages' || key === 'quietTasks' ? [] : null)
+const draft = (key: string | undefined, pasted: unknown) => (key === 'draftPastes' ? pasted : key === 'draftImages' ? [] : null)
 
 test('collapsed pasted text shows its first lines and its length above the prompt', { options: { language: 'en' } }, async ($, on) => {
   on('ui.render', ($, e) => {
@@ -80,7 +80,7 @@ test('another plugin above the prompt still draws under the paste preview', { op
 type On = Parameters<TestBody>[1]
 type Files = Record<string, { mtimeMs: number; size: number }>
 const slashed = (path: string) => path.replace(/\\/g, '/')
-const OPTIONS = { language: 'en', imageMode: 'cells', carryOver: false, backgroundWatch: false, cacheClock: false } as const
+const OPTIONS = { language: 'en', imageMode: 'cells', carryOver: false, cacheClock: false } as const
 // The paste cache on Windows, in a session started in C:/w/new: files maps <project>/s1/images/<n>.png
 // to its time and size, and every project folder named there holds an images folder of session s1.
 const pasteCache = (on: On, files: Files, draft: { text: string }) => {

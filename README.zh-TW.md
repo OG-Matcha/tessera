@@ -29,7 +29,6 @@
 | 貼上的文字送出前就被摺疊成 `[Pasted text #1 +40 lines]` | [#23134](https://github.com/anthropics/claude-code/issues/23134) | 在輸入框上方顯示前幾行 |
 | 韓文、中文、日文被寫成 `\uXXXX`，結果變成錯字 | [#83033](https://github.com/anthropics/claude-code/issues/83033) | 寫入前就擋下；程式碼裡可能是刻意的跳脫，提醒一次 |
 | 編輯 Big5、Shift-JIS、GBK 檔案，內容被改寫成 `�` | [#7134](https://github.com/anthropics/claude-code/issues/7134) | 編輯前提醒一次，並說明是 UTF-16 還是舊式編碼（Big5、Shift-JIS、GBK、EUC-KR） |
-| Claude 丟到背景的指令卡住了，沒人說，要等你去問 | | 安靜十分鐘後輸入框上方多一列，按鈕請 Claude 去看 |
 | 用中文問問題，因為貼的 log 是英文，Claude 就用英文回答 | | 依你自己打的字的語言回覆 |
 | 寫繁中專案時，Claude 寫進簡體字或簡中用語 | | 擋下一次，並列出 zh-TW 寫法 |
 | 開新 session 或 `/clear` 之後，忘了上次還有什麼沒做 | | 輸入框上方提示沒做完的待辦 |
@@ -101,7 +100,7 @@ Claude Code 的選項值跟著安裝 ID 走，搬完後用 `/tessera setup` 或 
 | --- | --- | --- |
 | 回覆美化 | 開 | 表格、標題、程式碼上色、mermaid 圖表、工具列、複製按鈕；16 套主題 |
 | 摺疊長差異 | 開 | Edit、Write 的差異超過 12 行時，最多顯示 8 行（刪掉的前幾行和新增的前幾行）、增刪行數和 **展開**；ctrl+o 和 `--verbose` 顯示全部。`diffLines` 設定顯示幾行；設 `0` 時每次改檔都只剩一行：工具列本身帶增刪行數（`+73 -19`）和 **展開**，下面不再畫任何東西。指令改到的檔案（Claude Code 2.1.296 起）也同樣摺在指令輸出下面，一個檔案一行。只改顯示，Claude 讀到的內容不變 |
-| 貼上預覽 | 開 | 輸入框上方顯示圖片縮圖和被摺疊的文字（文字從剪貼簿讀取，行數和貼上的一致才顯示）；「原圖」會在 Orca 分頁、VS Code 分頁或系統檢視器開啟 |
+| 貼上預覽 | 開 | 輸入框上方顯示圖片縮圖和被摺疊的文字（文字從剪貼簿讀取，行數和貼上的一致才顯示）；「原圖」會在 Orca 分頁、VS Code 分頁（macOS、Linux）或系統檢視器開啟 |
 | 用我的語言回覆 | 開 | 你自己打的字是中文、日文或韓文時，Claude 用同一種語言回覆；貼上的程式碼、log、引用不算 |
 | 接續未完成 | 開 | 新 session 或 `/clear` 之後，會提示這個 repo 上次沒做完的待辦：**接續** 把它們填進輸入框，**略過** 就不再提。它會在 session 裡替 Claude 打開待辦工具（`CLAUDE_CODE_ENABLE_TODO_TOOLS`，Claude Code 對 Claude 5.x 預設不開），你自己設過這個變數就照你的設定；打開後 Claude 可能在畫面上列出待辦清單（`Ctrl+T` 收起） |
 | 中日韓跳脫守門 | 開 | 文件和提示裡把中日韓文字寫成 `\uXXXX` 時擋下；程式碼裡可能是刻意的跳脫，提醒一次 |
@@ -119,12 +118,11 @@ Claude 替其他 agent 或工具寫的 prompt，會畫成一張附 token 估計�
 
 | 功能 | 預設 | 說明 |
 | --- | --- | --- |
-| 監看背景工作 | 開 | Claude 丟到背景的指令十分鐘（`backgroundQuietMinutes`）沒有新輸出時，輸入框上方會多一列（幾個一起安靜也只有一列）：**問 Claude** 把查看它們的請求填進輸入框，**忽略** 收起這列，你送出下一則訊息也會收起；結束的工作自己從列上消失。卡住的指令本來不會回報，要等你去問才知道 |
 | 快取倒數 | 開 | 快取快冷掉時（剩十分鐘；`cacheClockMinutes` 可調，60 就每輪結束都顯示），輸入框上方多一行暗色倒數，並說冷掉後下一則要重新快取多少 token；Claude 工作中不顯示。訂閱制一小時、API 金鑰五分鐘，由額度視窗判斷 |
 | Python 用 UTF-8 | 開 | Windows 上替 session 設 `PYTHONUTF8=1`，Claude 執行的 Python 改用 UTF-8 讀寫，不再卡在系統 code page（中日韓文字出現 `UnicodeEncodeError` 或印成 `?`）；你自己設過這個變數就不動，其他系統上沒有作用 |
 | 工作區守門 | 開 | 擋下對根目錄、磁碟、家目錄、session 目錄或其上層的遞迴刪除、穿過連結的遞迴刪除、連到 `node_modules` 的連結；強制推送到 `main` 或 `master` 前，以及 `git reset --hard`、`git checkout -- <路徑>`、`git restore`、`git clean -f` 會丟掉未提交的改動前，列出檔案提醒一次；agent 執行時擋下改寫主樹和 `git add -A` |
 | 輸入紀錄 | 開 | `/tessera log` 在全螢幕對話旁打開面板，列出這個 session 你送出的每一則輸入，最新的在最上面：打的字、slash 指令、貼上的內容（顯示實際文字，不是佔位字）、透過 Remote Control 遠端送的，各附時間，下方預覽全文和回覆第一行。按 Enter 把對話捲回那一則，那一列會亮一秒；按 **f** 放回輸入框，畫面已不保留的舊輸入就靠這個拿回來；每則最多記前 10,000 字，Claude Code 的輸入框本來也只收這麼多。目前畫面上的那幾則，前面有綠點。只放在記憶體、不寫硬碟；`/clear` 會清空，重開或 `--resume` 從空的開始 |
-| 遮住祕密 | 開 | 工具結果裡的 API 金鑰、token、私鑰、URL 密碼，以及給了祕密名稱的值（`API_KEY=`、`"password":`），Claude 讀到、transcript 裡、畫面上都是 `••••••••`，照樣式比對，並附一句告訴 Claude；程式碼（`process.env.KEY`、`${TOKEN}`）、佔位字和工具回報錯誤的結果不動。是防呆不是掃描器：不認得的樣式會放過，Claude 沒看過全文的那一行它改不了，得你來 |
+| 遮住祕密 | 開 | 工具結果裡的 API 金鑰、token、私鑰、URL 密碼，以及給了祕密名稱的值（`API_KEY=`、`"password":`），Claude 讀到、transcript 裡、畫面上都是 `••••••••`，照樣式比對，並附一句告訴 Claude；程式碼（`process.env.NAME`、`${VAR}` 這類 shell 變數）、佔位字和工具回報錯誤的結果不動。是防呆不是掃描器：不認得的樣式會放過，Claude 沒看過全文的那一行它改不了，得你來 |
 | heredoc 守門 | 開 | Bash 的 heredoc 分隔符號沒加引號（`<<EOF`），內文又會被 shell 改掉時提醒一次：`${x}`、`$(cmd)`、反引號被展開，`\\` 變成 `\`；再送一次就執行 |
 | agent 自動選模型 | 自動 | 沒指定模型的 agent，由一次簡短的 Haiku 判斷依任務挑 haiku、sonnet、opus 或 fable，並跳通知告訴你；`choose` 則要求 Claude 自己指定。沒指定模型的 Workflow 腳本會被提醒一次，請 Claude 替每個 `agent()` 指定；設成 `choose` 或固定模型時則擋下，直到指定為止 |
 
@@ -158,7 +156,7 @@ Claude 替其他 agent 或工具寫的 prompt，會畫成一張附 token 估計�
 | kitty、Ghostty | 原圖 | 系統檢視器 |
 | Windows Terminal、iTerm2、Apple Terminal、SSH | 色塊 | 系統檢視器（`explorer`、`open`、`xdg-open`） |
 | Orca | 色塊 | Orca 瀏覽器分頁 |
-| VS Code、Cursor | 色塊 | VS Code 分頁 |
+| VS Code、Cursor | 色塊 | VS Code 分頁；Windows 上用系統檢視器 |
 | tmux、screen 裡 | 色塊 | 同上 |
 | WSL | 色塊 | 透過 `\\wsl.localhost` 用 Windows 檢視器 |
 
@@ -168,7 +166,7 @@ Claude 替其他 agent 或工具寫的 prompt，會畫成一張附 token 估計�
 
 mod 的 hook 在每一種載入 plugin 的 session 都會跑；畫出來的東西只在 Claude Code 會畫 mod 的地方出現。[這張表](https://code.claude.com/docs/en/plugins/mods/overview#where-mods-run)是 Claude Code 官方的，對 tessera 來說是這樣：
 
-| 你在哪裡跑 Claude Code | 守門、選項、接續未完成、監看背景工作 | 預覽、回覆美化、摺疊 diff、輸入框上方的列 |
+| 你在哪裡跑 Claude Code | 守門、選項、接續未完成 | 預覽、回覆美化、摺疊 diff、輸入框上方的列 |
 | --- | --- | --- |
 | 終端機，包括編輯器內建的終端機和 JetBrains 外掛 | 有 | 有；tessera 在這裡測試 |
 | Desktop app 的 Code 分頁 | 有 | 回覆美化和摺疊 diff，由 Desktop app 用自己的元件畫；預覽和輸入框上方的列只在終端機；那裡沒測過 |
@@ -180,7 +178,38 @@ mod 的 hook 在每一種載入 plugin 的 session 都會跑；畫出來的東�
 
 ## 在你電腦上做了什麼
 
-自己不連網：唯一的模型呼叫，是沒指定模型的 Agent 呼叫各做一次簡短的 Haiku 判斷（`agentModel: auto`，預設開啟），走你自己的 Claude Code session。會讀你的 Claude Code 設定（`language`，以及 tessera 的 marketplace 有沒有開自動更新）、Claude Code 的貼圖快取、Workflow 啟動時的腳本、你用 `peek` 指定的檔案、repo 的 `CLAUDE.md`（找用語表），Claude 要寫入簡體字、簡中用語或用語表避免寫法的那個檔案，Claude 要編輯的檔案的位元組（判斷編碼），以及啟動時讀一次 Claude Code 自己的執行中 session 清單（判斷留下待辦的那個 session 是否還在跑）；會執行 `git rev-parse`、遞迴刪除前的連結檢查、會丟掉改動的 git 指令前的 `git status`、`git diff` 或 `git clean -n`、「丟棄前先 stash」開著時在確認過的丟棄指令前的 `git stash create` 和 `git stash store`、每次貼上被摺疊的文字時讀一次剪貼簿，以及你按「原圖」時對應平台的檢視器；Claude 丟到背景的指令跑著時，每分鐘讀一次它輸出檔的大小；「接續未完成」開著時，會在 session 裡設定 `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`，Windows 上「Python 用 UTF-8」開著時設定 `PYTHONUTF8=1`（你自己設過的都不動），不會寫入你的設定檔。細節見 [SECURITY.md](SECURITY.md)。
+tessera 是一個 mod：Claude Code 載入後，以你的使用者權限執行的程式碼。這一節列出它執行、更改和送出的所有東西；每一項的完整原因見 [SECURITY.md](SECURITY.md)。
+
+**送出什麼、送到哪裡。** tessera 自己不連網，也不開伺服器。它讀到的東西（檔案、對話、剪貼簿）一律不送出。唯一的模型呼叫走你自己的 Claude Code session 送到 Anthropic：`agentModel: auto`（預設）時，每個沒指定模型的 Agent 呼叫，會把 agent 類型、描述和任務的前 2,000 字送給 Haiku，它只回一個字（haiku、sonnet、opus 或 fable）。把 `agentModel` 設成 `off` 或固定模型，就不會有這個呼叫。下面這些程式只拿到表上列的參數，不會拿到對話內容、檔案內容或剪貼簿文字。
+
+**執行哪些程式、為什麼。** 一律用程式名稱加參數清單啟動，不經過 shell 字串。會變動的參數只有路徑（repo、Claude 正要執行的指令的目標、貼上的圖片）和這裡列的 git 選項。
+
+| 程式 | 什麼時候 | 為什麼 |
+| --- | --- | --- |
+| `git -C <repo> rev-parse`（`--abbrev-ref HEAD`、`--git-dir --git-common-dir`、`--short HEAD`） | force push 前、agent 工作中要守的 git 指令前；`/tessera inbox fixed` | 分辨主工作樹和 worktree、讀目前分支、記下項目在哪個 commit 修好 |
+| `git -C <repo> status --porcelain`、`diff --name-only -- <路徑>`、`-c clean.requireForce=true clean -n <選項>` | `git reset --hard`、對路徑的 `checkout` 或 `restore`、`clean -f` 之前 | 列出那個指令會丟掉哪些檔案 |
+| `git -C <repo> stash create`、`stash store -m "tessera: before <指令>" <sha>` | 只在「丟棄前先 stash」開著時（預設關），同一個丟棄指令再送一次時 | 把要丟掉的改動留在 `git stash` |
+| `powershell -NoProfile -NonInteractive -Command "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-Clipboard -Raw"`（Windows、WSL）、`pbpaste`、`wl-paste`、`xclip -o`、`xsel --output` | Claude Code 把貼上的文字摺成 `[Pasted text #n]` 時，每次一次 | 顯示前幾行；行數和貼上的一致才顯示 |
+| `orca tab create --url <檔案>`、`code --reuse-window <檔案>`（macOS、Linux）、`explorer.exe`、`open` 或 `xdg-open` 加檔案 | 你按貼圖的「原圖」時 | 開啟原尺寸圖片 |
+| `id -u` | macOS 和 Linux，一次 | 找 Claude Code 的貼圖快取資料夾 |
+
+**會改的設定和環境變數。**
+
+- `/tessera setup`：你按某一列時，寫入 tessera 自己的選項（plugin 設定裡的 `tessera.<選項>`）。其他設定一律不寫。
+- 「接續未完成」開著、你也沒自己設過時，替 Claude Code 程序設 `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`，讓 Claude 有任務工具；Windows 上「Python 用 UTF-8」開著、你也沒自己設過時，設 `PYTHONUTF8=1`。兩者都會帶到 Claude 在那個 session 執行的指令；不寫入你的設定檔，關掉選項就移除。
+
+**會讀什麼。** 你的 Claude Code `language` 設定和 tessera 的 marketplace 自動更新設定；Claude Code 的貼圖快取；Workflow 啟動時的腳本；你用 `/tessera peek` 指定的檔案；repo 的 `CLAUDE.md`（找用語表）；Claude 要寫入簡體字、簡中用語或用語表避免寫法的檔案；Claude 要編輯的檔案的位元組（判斷編碼）；Windows 上，遞迴刪除會刪掉的資料夾底下的子資料夾（找 junction）；啟動時讀一次 Claude Code 的執行中 session 清單。對話只在 session 裡讀，用來判斷你用哪種語言寫、保存輸入紀錄（只在記憶體）和畫出回覆。
+
+**會改或代答的工具呼叫。**
+
+- **Agent：**`agentModel` 是 `auto` 或固定模型時，沒指定模型的 Agent 呼叫會補上模型再執行，並跳通知說選了哪個。自己帶模型的 agent 類型不動。
+- **Bash、PowerShell、Edit、Write 等工具：**守門可能拒絕一個呼叫並附 Claude 看得到的原因，或提醒一次、同一個呼叫再送就放行。不會改指令或檔案內容。
+- **工具結果：**`maskSecrets` 開著時，結果裡的祕密在 Claude 讀到前換成 `••••••••`，並附一句說明。
+- **你的輸入：**會在 Claude 讀到的內容附上短提示（圖表提示、回覆語言提示、收件匣提示）；你打的字不變。
+- **斜線指令：**每一個都記進輸入紀錄，原樣往下傳；`/tessera` 是 tessera 自己的指令，由它回答。
+- **`mcp__tessera__inbox_fixed`：**tessera 自己的工具，由它回答，只在客戶回饋收件匣開著時才有。
+
+**內附的第三方程式碼。** `hooks/vendor/` 是未壓縮的第三方程式碼：Prism 1.30.0 和 beautiful-mermaid 1.1.3 的 ASCII 繪圖（由 `scripts/build-vendor.mjs` 建置）、fflate 0.8.3 的 inflate（讀 PNG 圖片用）、OpenCC 字表（`scripts/build-hans.mjs`）。Prism 會設定讓語言檔擴充的全域 `Prism`；fflate 在自己出錯時，若有 `Error.captureStackTrace` 就呼叫它。除此之外不做別的事。
 
 ## 常見問題
 
@@ -195,7 +224,6 @@ mod 的 hook 在每一種載入 plugin 的 session 都會跑；畫出來的東�
 | 守門 | 擋下的理由，一小段 | 只有真的擋下時 |
 | agent 自動選模型 | 另外一次 Haiku 呼叫，帶 agent 任務的前 2,000 字 | 每次沒指定模型的 Agent 呼叫；不進你的對話 |
 | 接續未完成 | 量不出差別：Claude Code 用到待辦工具時才載入 | |
-| 監看背景工作 | 沒有，除非你按 **問 Claude** 並送出它填好的提示 | |
 | 客戶回饋收件匣 | 一段列出收進哪些項目的說明 | 你貼上聊天紀錄時 |
 | 回覆美化、貼上預覽、摺疊長差異 | 0：只改顯示 | |
 

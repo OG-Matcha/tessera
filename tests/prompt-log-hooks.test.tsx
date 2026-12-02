@@ -4,7 +4,7 @@ import { expect, mock, test } from 'claude-code/testing'
 
 type Engine = Parameters<TestBody>[0]
 
-const OPTIONS = { language: 'en', carryOver: false, pastePreview: false, backgroundWatch: false, cacheClock: false } as const
+const OPTIONS = { language: 'en', carryOver: false, pastePreview: false, cacheClock: false } as const
 // What Claude Code 2.1.309 hands prompt.submit, and draws in the row, for a paste with words typed after it.
 const PASTED = '<pasted_content id="71cb">\nlog line 1\nlog line 2\n</pasted_content>\n what does this error mean'
 const presentation = { isFullscreen: true, columns: 160 }

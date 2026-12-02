@@ -355,3 +355,9 @@ export function misEscapedCjk(tool: string, input: Record<string, unknown>): str
   if (tool === 'AskUserQuestion' || tool === 'TodoWrite' || tool === 'TaskCreate' || tool === 'TaskUpdate' || tool === 'Agent') return texts(input).map(cjkEscape).find(Boolean)
   return undefined
 }
+
+// One line of the command, for the stash message, cut between code points.
+export const commandHead = (command: string): string => {
+  const line = [...(command.split('\n').find(l => l.trim() !== '') ?? '').replace(/\r$/, '')]
+  return line.length > 60 ? `${line.slice(0, 59).join('')}…` : line.join('')
+}

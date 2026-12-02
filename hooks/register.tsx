@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, MatchedHook, On, Register, RenderElement, Timer } from 'claude-code'
+import type { EngineInterface, Hook, MatchedHook, On, Register, RenderElement, Timer } from 'claude-code'
 
-import type { CarryOver, LoggedPrompt, PromptLogView, Quiet, UpdateOffer } from '../types'
+import type { CarryOver, LoggedPrompt, PromptLogView, UpdateOffer } from '../types'
 import type { Env } from './platform'
 import { platformOf } from './platform'
 import type { InboxItem } from './inbox'
@@ -20,11 +20,9 @@ import { session, t } from './session'
 import { isAbsolute } from './guard'
 import { configureGuards, guardAgent, guardToolCall, guardWorkflow } from './guard-hooks'
 import { configurePastes, pasteBand, startPastes } from './paste-hooks'
-import { background, configureBackgroundWatch, forgetStopped, quietBand, watchShell } from './background-hooks'
 import { cacheBand, configureCacheClock, forgetCache, warmCache } from './cache-hooks'
-import { PANE_COLUMNS, configurePromptLog, logArrows, logClosed, logCommand, logFocus, logPane, logPrompt, logReply, logScreen } from './prompt-log-hooks'
-import { isOwn, isRealRow, withRows } from './prompt-log'
-import { notifiedTask } from './background'
+import { PANE_COLUMNS, configurePromptLog, logArrows, logClosed, logFocus, logPane, logPrompt, logReply, logScreen } from './prompt-log-hooks'
+import { addCommand, isLogCommand, isOwn, isRealRow, withRows } from './prompt-log'
 import { EDITS, asEditLog, rekeyed } from './edits'
 import { FEATURES } from './features'
 import type { Folded } from './fold'
@@ -43,7 +41,6 @@ import { TERMINALS, hasRtl } from './rtl'
 const carryOver = atom({ plugin: 'tessera', key: 'carryOver' } as const, null as CarryOver | null)
 // The marketplace named in the one-time offer to turn on auto-update, while it shows.
 const updateOffer = atom({ plugin: 'tessera', key: 'updateOffer' } as const, null as UpdateOffer | null)
-const quietTasks = atom({ plugin: 'tessera', key: 'quietTasks' } as const, [] as Quiet[])
 // Edit results the person unfolded.
 const unfoldedDiffs = atom({ plugin: 'tessera', key: 'unfoldedDiffs' } as const, [] as string[])
 const CARRY_SHOWN = 5
@@ -114,7 +111,6 @@ async function replyDrifted($: EngineInterface, wanted: Voice): Promise<boolean>
 // there offers it back above the prompt.
 let carryOn = true
 let pythonUtf8 = true
-let backgroundOn = true
 const taskLog: TaskLog = { tasks: new Map(), todos: [] }
 
 // Looked up per call, since the session's directory can change, and the last value kept for session.end,
@@ -294,7 +290,6 @@ function setOption($: EngineInterface, key: string, to: string | boolean) {
     case 'pastePreview': return $.config.set({ key: 'tessera.pastePreview', value: to })
     case 'replyLanguage': return $.config.set({ key: 'tessera.replyLanguage', value: to })
     case 'carryOver': return $.config.set({ key: 'tessera.carryOver', value: to })
-    case 'backgroundWatch': return $.config.set({ key: 'tessera.backgroundWatch', value: to })
     case 'pythonUtf8': return $.config.set({ key: 'tessera.pythonUtf8', value: to })
     case 'guardGit': return $.config.set({ key: 'tessera.guardGit', value: to })
     case 'stashBeforeDiscard': return $.config.set({ key: 'tessera.stashBeforeDiscard', value: to })
@@ -434,6 +429,22 @@ async function openPromptLog($: EngineInterface) {
   const newest = log.at(-1)
   if (newest !== undefined) await update($, promptLogView, v => (log.some(p => p.n === v.selected) ? v : { selected: newest.n }))
   await $.ui.open({ id: 'tessera-log', title: t().logTitle(log.length), focus: true, closeOnEscape: true, columns: PANE_COLUMNS })
+}
+
+// Slash commands raise no prompt.submit of their own (a skill's may): each is noted in the log as it runs,
+// and the command itself always goes on unchanged. Written here, where the hook is registered, so a reader
+// of the module sees that it passes its event on as it came.
+async function noteSlashCommand($: EngineInterface, e: Parameters<Hook<'command.run'>>[1], next: Parameters<Hook<'command.run'>>[2]) {
+  if (isOwn(e.origin.kind) && !isLogCommand(e.command, e.args)) {
+    try {
+      const at = await $.clock.now()
+      await keepPromptRows($)
+      await update($, promptLog, log => addCommand(log, e.command, e.args, at))
+    } catch {
+      // The command runs whether or not the log could note it.
+    }
+  }
+  return next(e)
 }
 
 // A /clear or /resume starts another conversation in this terminal: its prompts are another log.
@@ -602,15 +613,6 @@ export const register: Register = (on, options) => {
     on('session.start', { surface: 'terminal' }, startPastes)
     on('ui.render', { component: 'AbovePrompt' }, pasteBand)
   }
-  backgroundOn = options.backgroundWatch !== false
-  if (backgroundOn) {
-    configureBackgroundWatch(options)
-    on('tool.call', { tool: 'Bash' }, watchShell)
-    // PowerShell exists only in the Windows build's tool table.
-    on('tool.call', { tool: 'PowerShell' as 'Bash' }, watchShell)
-    on('tool.call', { tool: 'TaskStop' as 'Bash' }, forgetStopped)
-    on('ui.render', { component: 'AbovePrompt' }, quietBand)
-  }
   if (options.cacheClock !== false) {
     configureCacheClock(options)
     on('turn.complete', warmCache)
@@ -630,7 +632,7 @@ export const register: Register = (on, options) => {
     // Each with a matcher: the module's own prompt.submit and the cache clock's turn.complete are unmatched.
     on('prompt.submit', { origin: { kind: /^(composer|bridge)$/ } }, logPrompt)
     on('turn.complete', { reason: 'answer' }, logReply)
-    on('command.run', logCommand)
+    on('command.run', noteSlashCommand)
     on('ui.render', { component: 'Pane', requestId: 'tessera-log' }, logPane)
     on('ui.focus', { component: 'Pane', requestId: 'tessera-log' }, logFocus)
     on('ui.scroll', { component: 'Pane', requestId: 'tessera-log' }, logArrows)
@@ -651,7 +653,6 @@ export const register: Register = (on, options) => {
     if (promptLogOn) await clearPromptLog($)
     taskLog.tasks.clear()
     taskLog.todos = []
-    background.watched.clear()
     const open = e.reason === 'clear' ? (store?.[e.sessionId]?.open ?? []) : []
     // The session's state is reset once session.end is done, so the records move and the offer is written
     // when the fresh conversation's id is in place.
@@ -688,16 +689,9 @@ export const register: Register = (on, options) => {
 
   on('prompt.submit', async ($, e, next) => {
     const own = e.origin.kind === 'composer' || e.origin.kind === 'bridge'
-    // A background task's own notification says it ended, however it ended.
-    const ended = backgroundOn && e.origin.kind === 'task-notification' ? notifiedTask(e.text) : undefined
-    if (ended !== undefined) {
-      background.watched.delete(ended)
-      if ((await read($, quietTasks)).some(q => q.id === ended)) await update($, quietTasks, list => list.filter(q => q.id !== ended))
-    }
     const context = [...(e.context ?? [])]
     if (own) {
       if (carryOn && (await read($, carryOver)) !== null) await update($, carryOver, () => null)
-      if (backgroundOn && (await read($, quietTasks)).length > 0) await update($, quietTasks, () => [])
       session.voice = voiceOf(e.text) ?? session.voice
       if (!langSettled && (session.voice === 'zh-Hant' || session.voice === 'zh-Hans')) {
         session.lang = 'zh-TW'

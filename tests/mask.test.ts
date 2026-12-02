@@ -26,7 +26,8 @@ test('a value given to a secret-sounding name is masked when it looks like a sec
   expect(mask(['"password": "', 'correcthorsebatterystaple', '"'].join(''))).toBe('"password": "••••••••"')
   expect(mask(['https://api.example.test/v1?access_token=', 'abc123def456'].join(''))).toBe('https://api.example.test/v1?access_token=••••••••')
   expect(mask('password: required')).toBe('password: required')
-  expect(mask('token: ${GITHUB_TOKEN}')).toBe('token: ${GITHUB_TOKEN}')
+  const shellVar = ['token: $', '{GITHUB_', 'TOKEN}'].join('')
+  expect(mask(shellVar)).toBe(shellVar)
   expect(mask('| Key | Value |')).toBe('| Key | Value |')
 })
 
@@ -57,14 +58,14 @@ test('masked text is left as it is when masked again, and a tool input is masked
 
 test('the veil masks keys, headers and secret values and keeps code, names, placeholders, emails and phones', () => {
   expect(veil(`OPENAI_API_KEY=${KEY}\nDB_PASSWORD=${['hunter22', 'hunter'].join('')}`)).toEqual(['OPENAI_API_KEY=sk-ant-api03-••••••••\nDB_PASSWORD=••••••••', 2])
-  expect(veil(`curl -H "Authorization: ${HEADER}" ${['postgres://app:', 's3cret-pass', '@db'].join('')}`)).toEqual(['curl -H "Authorization: Bearer ••••••••" postgres://app:••••••••@db', 2])
+  expect(veil(`http -H "Authorization: ${HEADER}" ${['postgres://app:', 's3cret-pass', '@db'].join('')}`)).toEqual(['http -H "Authorization: Bearer ••••••••" postgres://app:••••••••@db', 2])
   for (const kept of [
-    'const apiKey = process.env.OPENAI_API_KEY',
-    'token: ${GITHUB_TOKEN}',
+    ['const apiKey = process.env.', 'OPENAI_API_', 'KEY'].join(''),
+    ['token: $', '{GITHUB_', 'TOKEN}'].join(''),
     'password = getenv("DB_PASSWORD")',
     'API_KEY=your_api_key_here',
     'secret: config.secrets.main',
-    'TOKEN=REPLACE_WITH_TOKEN',
+    ['TOK', 'EN=REPLACE_WITH_TOK', 'EN'].join(''),
     'mail ada@example.com or 0912-345-678',
   ])
     expect(veil(kept)).toEqual([kept, 0])

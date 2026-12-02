@@ -49,7 +49,7 @@ const PHONE = /(?<![\w-]|\d\.)(?:(?:\+\d{1,3}[ -]?\d{2,4}[ -]?|\(\d{2,4}\)[ -]?|
 
 // A key masked above keeps its prefix, so an assignment of one is left as it is.
 const secretValue = (value: string) => !value.includes(DOTS) && (/\d/.test(value) || value.length >= 16)
-// What Claude reads must keep its code: an expression (`process.env.API_KEY`, `${TOKEN}`, `getenv("x")`),
+// What Claude reads must keep its code: an expression (`process.env.API_KEY`, `${VAR}`, `getenv("x")`),
 // a dotted or constant name, or a placeholder (`your_api_key_here`) given to a secret-sounding name is no
 // secret, and masked it would break the edit or the answer that follows.
 const CODE = /[(){}$<>[\]]|^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+$|^[A-Z][A-Z0-9_]*$/

@@ -29,7 +29,6 @@
 | Pasted text collapses to `[Pasted text #1 +40 lines]` before you send it | [#23134](https://github.com/anthropics/claude-code/issues/23134) | Its first lines shown above the prompt |
 | Korean, Chinese or Japanese written as `\uXXXX` comes out as wrong characters | [#83033](https://github.com/anthropics/claude-code/issues/83033) | Such tool calls are refused before they write; in code, where an escape can be meant, reminded once |
 | An edit to a Big5, Shift-JIS or GBK file rewrites it with `�` where its text was | [#7134](https://github.com/anthropics/claude-code/issues/7134) | A reminder once before the edit, saying whether the file is UTF-16 or a legacy code page (Big5, Shift-JIS, GBK, EUC-KR) |
-| A command Claude moved to the background hangs, and nothing says so until you ask | | A row above the prompt after ten quiet minutes, with a button that asks Claude to look |
 | Claude answers a Chinese question in English because the pasted log was English | | Replies follow the language of your own words |
 | Claude writes Simplified characters or zh-CN terms into a Traditional Chinese project | | The write is refused once, with the zh-TW forms |
 | A new session or `/clear` loses track of what was left to do | | The unfinished tasks are offered back above the prompt |
@@ -101,7 +100,7 @@ Before rolling it out, `claude plugin validate .` in a checkout lists every even
 | --- | --- | --- |
 | Themed replies | on | Tables, headings, highlighted code, mermaid diagrams and charts, tool rows, copy buttons; 16 themes |
 | Fold long diffs | on | An Edit or Write diff over 12 lines shows up to 8 lines (the first of what was removed and of what was added), the counts, and **expand**; ctrl+o and `--verbose` show it whole. `diffLines` sets how many lines; `0` folds every edit to one line: its tool row carries the counts (`+73 -19`) and **expand**, and nothing is drawn below it. The files a shell command changed (Claude Code 2.1.296 on) fold the same way under the command's output, one row per file. Display only: what Claude reads is unchanged |
-| Paste previews | on | Image thumbnails and collapsed pasted text above the prompt (the text is read from the clipboard and shown only when it matches the paste's line count); "original" opens the full image in an Orca tab, a VS Code tab or your system viewer |
+| Paste previews | on | Image thumbnails and collapsed pasted text above the prompt (the text is read from the clipboard and shown only when it matches the paste's line count); "original" opens the full image in an Orca tab, a VS Code tab (macOS and Linux) or your system viewer |
 | Reply in my language | on | When your own words are Chinese, Japanese or Korean, Claude replies in that language; pasted code, logs and quotes do not count |
 | Carry over tasks | on | A new session, or the conversation after `/clear`, offers the tasks the last one in this repository left open: **continue** puts them in the prompt box, **dismiss** forgets them. It turns on Claude's task tools for the session (`CLAUDE_CODE_ENABLE_TODO_TOOLS`), which Claude Code leaves off for Claude 5.x, unless you set that variable yourself; Claude may then keep a task list on screen (`Ctrl+T` hides it) |
 | CJK escape guard | on | Refuses Korean, Chinese or Japanese written as `\uXXXX` escapes in prose files and prompts; in code, where an escape can be meant, reminds once |
@@ -119,12 +118,11 @@ On by default and quiet until they matter.
 
 | Feature | Default | What it does |
 | --- | --- | --- |
-| Watch background work | on | When a command Claude runs in the background writes nothing for ten minutes (`backgroundQuietMinutes`), one row above the prompt says so, however many are quiet: **ask Claude** fills the prompt box with a request to check them, **ignore** drops the row, and so does the next message you send; a task that ends takes itself off it. A hung command otherwise reports nothing until you ask |
 | Cache clock | on | When the prompt cache is about to go cold (ten minutes left; `cacheClockMinutes` moves it, 60 keeps the row up from the end of every turn), one dim row above the prompt counts the minutes down and says what the next message re-caches once it is cold; while a turn runs it says nothing. An hour on a subscription, five minutes on an API key, told apart by the rate-limit windows |
 | Python in UTF-8 | on | On Windows, sets `PYTHONUTF8=1` for the session, so the Python that Claude runs reads and writes UTF-8 instead of the system code page, where CJK text fails with `UnicodeEncodeError` or prints as `?`; nothing is set when you set the variable yourself, and nothing happens elsewhere |
 | Tree guard | on | Refuses a recursive delete of the root, a drive, your home directory, or the session's directory or one above it, recursive deletes through links, and links to `node_modules`; reminds once before a force push to `main` or `master`, and before `git reset --hard`, `git checkout -- <paths>`, `git restore` or `git clean -f` throws away uncommitted work, naming the files; while agents run, refuses tree rewrites and `git add -A` in the main tree |
 | Prompt log | on | `/tessera log` opens a pane beside the fullscreen transcript that lists every prompt you sent in this session, newest first: what you typed, slash commands, pastes (their text, not the placeholder) and prompts sent through Remote Control, each with its time and the first line of the reply in a preview. Enter scrolls the transcript back to it and lights the row for a second; **f** puts it back in the prompt, the way to reuse one the screen no longer keeps; each keeps its first 10,000 characters, as many as Claude Code's prompt box takes. A green dot marks the prompts on screen now. Kept in memory only, never written to disk; `/clear` empties it, and a restart or `--resume` starts it empty |
-| Mask secrets | on | API keys, tokens, private keys, URL passwords and values given to a secret-sounding name (`API_KEY=`, `"password":`) in a tool's result show as `••••••••` to Claude, in the transcript and on screen, by pattern, with a note that tells Claude so; code (`process.env.KEY`, `${TOKEN}`), placeholders and an error result are left alone. A safety net, not a scanner: a shape it does not know goes through, and a line Claude never saw whole it cannot edit, so that one is yours |
+| Mask secrets | on | API keys, tokens, private keys, URL passwords and values given to a secret-sounding name (`API_KEY=`, `"password":`) in a tool's result show as `••••••••` to Claude, in the transcript and on screen, by pattern, with a note that tells Claude so; code (`process.env.NAME`, shell variables like `${VAR}`), placeholders and an error result are left alone. A safety net, not a scanner: a shape it does not know goes through, and a line Claude never saw whole it cannot edit, so that one is yours |
 | Heredoc guard | on | Reminds once before a Bash heredoc with an unquoted delimiter (`<<EOF`) whose body the shell would change: `${x}`, `$(cmd)` and backticks expanded, `\\` turned into `\`; sent again, it runs |
 | Model per agent | auto | An agent with no model gets haiku, sonnet, opus or fable picked from its task by a short Haiku call, with a toast naming it; `choose` asks Claude to name one instead. A Workflow script without models is reminded once to name one per `agent()`; with `choose` or a fixed model it is refused until it does |
 
@@ -158,7 +156,7 @@ Off by default, for particular workflows. Turn them on in `/tessera setup`.
 | kitty, Ghostty | real pixels | system viewer |
 | Windows Terminal, iTerm2, Apple Terminal, SSH | cell art | system viewer (`explorer`, `open`, `xdg-open`) |
 | Orca | cell art | an Orca browser tab |
-| VS Code, Cursor | cell art | a VS Code tab |
+| VS Code, Cursor | cell art | a VS Code tab; on Windows the system viewer |
 | inside tmux or screen | cell art | as above |
 | WSL | cell art | Windows viewer through `\\wsl.localhost` |
 
@@ -168,7 +166,7 @@ If detection is wrong, set `imageMode` to `pixels` or `cells` in `/config`. Orca
 
 A mod's hooks run in every kind of session that loads the plugin; what it draws appears only where Claude Code draws mods. [The table](https://code.claude.com/docs/en/plugins/mods/overview#where-mods-run) is Claude Code's; this is what it means for tessera:
 
-| Where you run Claude Code | Guards, options, carry-over, background watch | Previews, themed replies, folded diffs, the bands above the prompt |
+| Where you run Claude Code | Guards, options, carry-over | Previews, themed replies, folded diffs, the bands above the prompt |
 | --- | --- | --- |
 | A terminal, including an editor's integrated terminal and the JetBrains plugin | yes | yes; this is where tessera is tested |
 | The Code tab of the Desktop app | yes | themed replies and folded diffs, drawn with the Desktop app's own elements; the previews and the bands above the prompt are terminal-only; nothing there is tested |
@@ -180,7 +178,38 @@ A mod's hooks run in every kind of session that loads the plugin; what it draws 
 
 ## What it does on your machine
 
-No network requests of its own: the one model call, a short Haiku classification per Agent call that names no model (`agentModel: auto`, the default), goes through your Claude Code session. It reads your Claude Code settings (the `language` setting and whether tessera's marketplace auto-updates), Claude Code's paste cache, Workflow scripts when one starts, files you `peek`, the repository's `CLAUDE.md` for a glossary table, a file Claude is about to write Simplified characters, zh-CN terms or avoided glossary wordings into, the bytes of a file Claude is about to edit, to tell its encoding, and once at start Claude Code's own list of running sessions, to tell whether the session that left tasks open is still running; it runs `git rev-parse`, on Windows a junction listing before a recursive delete, `git status`, `git diff` or `git clean -n` before a git command that discards changes, with stash-before-discard on `git stash create` and `git stash store` before an answered discard runs, a clipboard read once per collapsed text paste, and your platform's viewer when you ask for an original; while a command Claude moved to the background runs, it reads the size of that command's output file once a minute; while carry-over is on it sets `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` for the session, and on Windows `PYTHONUTF8=1` while Python in UTF-8 is on, each unless you set it yourself, and writes nothing to your settings. Details in [SECURITY.md](SECURITY.md).
+tessera is a mod: code Claude Code loads and runs with your user's access. This section lists everything it runs, changes and sends; [SECURITY.md](SECURITY.md) has the same with each reason in full.
+
+**What it sends, and where.** tessera makes no network requests and runs no server. Nothing it reads (files, the conversation, the clipboard) is sent anywhere. Its one model call goes to Anthropic through your own Claude Code session: with `agentModel: auto` (the default), for each Agent call that names no model, the agent type, its description and the first 2,000 characters of its task go to Haiku, which answers with one word (haiku, sonnet, opus or fable). Set `agentModel` to `off` or a fixed model and that call is never made. The programs below get only the arguments listed; no conversation text, file content or clipboard text is passed to any of them.
+
+**Programs it runs, and why.** Each is started by name with an argument list, never through a shell string. Arguments that vary are paths (the repository, the target of a command Claude is about to run, a pasted image) and the git options named here.
+
+| Program | When | Why |
+| --- | --- | --- |
+| `git -C <repo> rev-parse` (`--abbrev-ref HEAD`, `--git-dir --git-common-dir`, `--short HEAD`) | before a force push or a git command guarded while agents work; `/tessera inbox fixed` | to tell a main tree from a worktree, read the current branch, and note the commit an item was fixed in |
+| `git -C <repo> status --porcelain`, `diff --name-only -- <paths>`, `-c clean.requireForce=true clean -n <options>` | before `git reset --hard`, `checkout` or `restore` of paths, or `clean -f` | to name the files that command would throw away |
+| `git -C <repo> stash create`, `stash store -m "tessera: before <command>" <sha>` | only with `stashBeforeDiscard` on (off by default), when such a discard is sent again | to keep the discarded changes in `git stash` |
+| `powershell -NoProfile -NonInteractive -Command "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-Clipboard -Raw"` (Windows, WSL), `pbpaste`, `wl-paste`, `xclip -o`, `xsel --output` | once per pasted text Claude Code collapses to `[Pasted text #n]` | to show its first lines; shown only when its line count matches the paste |
+| `orca tab create --url <file>`, `code --reuse-window <file>` (macOS, Linux), `explorer.exe`, `open` or `xdg-open` with the file | when you press **original** on a pasted image | to open the image at full size |
+| `id -u` | macOS and Linux, once | to find Claude Code's paste cache folder |
+
+**Settings and environment it changes.**
+
+- `/tessera setup` writes tessera's own options (`tessera.<option>` in your plugin settings) when you press a row there. No other setting is written.
+- While carry-over is on and you have not set it yourself, `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` for the Claude Code process, so Claude has its task tools; on Windows, while Python in UTF-8 is on and you have not set it yourself, `PYTHONUTF8=1`. Both reach the commands Claude runs in that session; nothing is written to your settings files, and each is removed when you turn its option off.
+
+**What it reads.** Your Claude Code `language` setting and the auto-update setting of tessera's marketplace; Claude Code's paste cache; Workflow scripts when one starts; files you name in `/tessera peek`; the repository's `CLAUDE.md` for a glossary table; a file Claude is about to write Simplified characters, zh-CN terms or avoided glossary wordings into; the bytes of a file Claude is about to edit, to tell its encoding; on Windows, the folders under a directory a recursive delete would remove, to find junctions in it; and once at start Claude Code's list of running sessions. The conversation is read inside the session to tell which language you write in, to keep the prompt log (in memory only) and to draw replies.
+
+**Tool calls it changes or answers.**
+
+- **Agent:** with `agentModel` on `auto` or a fixed model, an Agent call that names no model runs with the model filled in, and a toast names it. Agent types that name their own model are left alone.
+- **Bash, PowerShell, Edit, Write and other tools:** the guards may refuse a call with a reason Claude reads, or remind once and let the same call through when it is sent again. They never change a command or a file's content.
+- **Tool results:** with `maskSecrets` on, secrets in a result are replaced with `••••••••` before Claude reads it, with a note saying so.
+- **Prompts:** short notes (the diagram hint, the reply-language note, inbox notes) are added to what Claude reads with your prompt; your text is not changed.
+- **Slash commands:** each is noted in the prompt log and passed on unchanged; `/tessera` is tessera's own command and is answered by tessera.
+- **`mcp__tessera__inbox_fixed`:** tessera's own tool, answered by tessera, present only while the feedback inbox is on.
+
+**Bundled code.** `hooks/vendor/` holds unminified third-party code: Prism 1.30.0 and the ASCII renderer of beautiful-mermaid 1.1.3 (built by `scripts/build-vendor.mjs`), the inflate half of fflate 0.8.3 (to read PNG images), and OpenCC's character table (`scripts/build-hans.mjs`). Prism sets the global `Prism` that its language files extend, and fflate calls `Error.captureStackTrace` on its own errors where it exists; neither does more.
 
 ## FAQ
 
@@ -195,7 +224,6 @@ No network requests of its own: the one model call, a short Haiku classification
 | Guards | the refusal's reason, a short paragraph | only when a call is refused |
 | Model per agent | one separate Haiku call with the agent's task (its first 2,000 characters) | each Agent call without a model; nothing in your conversation |
 | Carry over tasks | no measurable change: Claude Code loads the task tools on demand | |
-| Watch background work | nothing, until you press **ask Claude** and send the prompt it fills in | |
 | Client feedback inbox | a note naming the filed items | when you paste a chat log |
 | Themed replies, paste previews, fold long diffs | nothing: display only | |
 

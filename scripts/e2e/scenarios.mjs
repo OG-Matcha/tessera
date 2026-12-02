@@ -586,21 +586,6 @@ export const scenarios = [
     check: (s, dir) => seen(s.first, /note\.txt/) ?? (readFileSync(join(dir, 'note.txt'), 'utf8').startsWith('B') || readFileSync(join(dir, 'note.txt'), 'utf8').startsWith('C') ? undefined : 'the first edit did not land') ?? blocked(dir, /another Claude Code session/),
   },
   {
-    name: 'background-watch',
-    prompts: true,
-    // A backgrounded sleep writes nothing; with the quiet time at a minute the row shows on the first check.
-    sessions: () => [
-      {
-        args: [...HAIKU, '--settings', JSON.stringify({ pluginConfigs: { [PLUGIN_ID]: { options: { backgroundQuietMinutes: 1 } } } })],
-        steps: [
-          { type: 'Use the Bash tool with run_in_background set to true to run exactly this command, then stop and wait: sleep 300' },
-          { key: '\r', until: /written nothing for|沒有輸出/, timeoutMs: 200_000, shot: 'band' },
-        ],
-      },
-    ],
-    check: s => seen(s.band, /(written nothing for \d+ min|\d+ 分鐘沒有輸出)[\s\S]*(ask Claude|問 Claude)[\s\S]*sleep 300/),
-  },
-  {
     name: 'prompt-log',
     prompts: true,
     // A long reply pushes the first prompt off screen; the log brings it back with j and Enter, lit for a

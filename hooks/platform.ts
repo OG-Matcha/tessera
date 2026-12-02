@@ -30,7 +30,8 @@ const fileUrl = (path: string) => `file:///${encodeURI(path.replace(/\\/g, '/').
 export function openers(env: Env, path: string): string[][] {
   const host: string[][] = []
   if (env.TERM_PROGRAM === 'Orca') host.push(['orca', 'tab', 'create', '--url', fileUrl(path)])
-  if (env.TERM_PROGRAM === 'vscode') host.push(platformOf(env) === 'windows' ? ['cmd', '/c', 'code', '--reuse-window', path] : ['code', '--reuse-window', path])
+  // On Windows `code` is a .cmd script that only a shell runs, so there the system viewer opens it instead.
+  if (env.TERM_PROGRAM === 'vscode' && platformOf(env) !== 'windows') host.push(['code', '--reuse-window', path])
   return [...host, opener(env, path)]
 }
 

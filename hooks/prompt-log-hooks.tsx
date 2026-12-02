@@ -90,19 +90,6 @@ export const logPrompt: Hook<'prompt.submit'> = async ($, e, next) => {
   return entered
 }
 
-// Slash commands raise no prompt.submit of their own (a skill's may): each is heard here, as it runs.
-export const logCommand: Hook<'command.run'> = async ($, e, next) => {
-  if (!isOwn(e.origin.kind) || isLogCommand(e.command, e.args)) return next(e)
-  try {
-    const at = await $.clock.now()
-    await keepRows($)
-    await update($, promptLog, log => addCommand(log, e.command, e.args, at))
-  } catch {
-    // The command runs whether or not the log could note it.
-  }
-  return next(e)
-}
-
 // The main loop's answer goes to the prompt it answers. Registered with a matcher on the answered turns.
 export const logReply: MatchedHook<'turn.complete', { reason: 'answer' }> = async ($, e, next) => {
   try {

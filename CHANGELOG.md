@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-02
+
 ### Changed
 
 - For the directory's review: the junction check before a recursive delete on Windows walks the folders through Claude Code's file listing instead of running `cmd /c dir /AL /S /B`, so tessera starts no `cmd` shell; past 5,000 folders or 8 seconds it reminds as before. The slash-command hook of the prompt log is written in `register.tsx` and passes every command on unchanged. In VS Code on Windows, "original" opens the system viewer, since `code` there runs only through `cmd`.
@@ -276,7 +278,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Claude Code 2.1.292 or later, the first release with the prompt typeahead event.
 
-[Unreleased]: https://github.com/OG-Matcha/tessera/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/OG-Matcha/tessera/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/OG-Matcha/tessera/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/OG-Matcha/tessera/compare/v0.8.5...v0.9.0
 [0.8.5]: https://github.com/OG-Matcha/tessera/compare/v0.8.4...v0.8.5
 [0.8.4]: https://github.com/OG-Matcha/tessera/compare/v0.8.3...v0.8.4

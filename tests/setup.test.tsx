@@ -17,8 +17,11 @@ test('setup lists every feature and a press writes its option', { options: { lan
 })
 
 test('with paste previews off, tessera does not hook the band above the prompt', { options: { pastePreview: false } }, async $ => {
-  const failure = await $.ui
+  // Older engines have nothing beneath the plugins for the band and refuse the mount; newer ones draw an
+  // empty one. Either way tessera adds no row of its own.
+  const mounted = await $.ui
     .mount({ plugin: 'tessera', surface: 'terminal', component: 'AbovePrompt', props: { hasSurvey: false, isWorking: false, availableRows: 20 } } as never)
-    .then(() => '', (error: Error) => error.message)
-  expect(failure).toContain('no implementation for ui.render')
+    .catch((error: Error) => error.message)
+  if (typeof mounted === 'string') expect(mounted).toContain('no implementation for ui.render')
+  else expect(await mounted.findAll({ type: 'Text' })).toEqual([])
 })

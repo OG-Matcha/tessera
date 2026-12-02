@@ -1,4 +1,3 @@
-// Built from fflate 0.8.3 (MIT) by esbuild from scripts/inflate-entry.js. Unminified.
 // node_modules/fflate/esm/browser.js
 var u8 = Uint8Array;
 var u16 = Uint16Array;

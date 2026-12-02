@@ -87,10 +87,12 @@ test('choose refuses a Workflow whose agents name no model', { options: { agentM
 })
 
 // On Windows the session reads OS=Windows_NT at its start; the tree is what $.fs.list answers, by
-// directory, with a junction listed as a link. A directory not in the tree cannot be listed.
+// directory, with a junction listed as a link. A directory not in the tree cannot be listed. Matched by
+// the path's tail without the drive, since a POSIX engine roots C:/ under its own directory.
 type Tree = Record<string, { name: string; kind: 'file' | 'dir' | 'other'; isLink?: boolean }[]>
 const listed = (tree: Tree) => (_: unknown, e: unknown) => {
-  const entries = tree[String((e as { path: string }).path).replace(/\\/g, '/')]
+  const path = String((e as { path: string }).path).replace(/\\/g, '/')
+  const entries = Object.entries(tree).find(([dir]) => path.endsWith(dir.replace(/^[A-Za-z]:/, '')))?.[1]
   return (entries === undefined ? Promise.reject(new Error('EACCES')) : { value: entries.map(x => ({ size: 0, mtimeMs: 0, isLink: false, ...x })) }) as never
 }
 const windows = (on: Parameters<TestBody>[1], tree: Tree) => {
